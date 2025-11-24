@@ -1,53 +1,167 @@
-"""
-Testes de Validação de Matrícula (Enrollment)
-==============================================
-
-Funcionalidade: Validar campos de matrícula (notas e faltas)
-
-Regras de Negócio:
-- grade (notas): Valores entre 0 e 100 (decimal)
-- absences (faltas): Valores >= 0 (inteiro positivo)
-
-Critérios a Aplicar:
-1. Classes de Equivalência (CE): Agrupe valores em partições válidas/inválidas
-2. Análise de Valor Limite (VL): Teste valores nos limites (antes, no, depois)
-
-Orientações:
-- Para cada campo, identifique as partições
-- Teste pelo menos um valor de cada partição
-- Teste os valores limite de cada partição
-- Documente cada teste explicando critério, partição e resultado esperado
-"""
-
 import pytest
+from django.core.exceptions import ValidationError
+from tests.factories import EnrollmentFactory
 
 pytestmark = pytest.mark.django_db
 
 
+
+
 # ============================================================================
-# PLANEJAMENTO SUGERIDO
+# TESTES: Validação de Notas (grade)
 # ============================================================================
-#
-# CAMPO: grade (Notas - 0 a 100)
-# -------------------------------
-# Classes de Equivalência:
-# - CE1: Valores < 0 (Inválida)
-# - CE2: Valores entre 0 e 100 (Válida)
-# - CE3: Valores > 100 (Inválida)
-#
-# Valores Limite:
-# - Limite mínimo: -0.01, 0, 0.01
-# - Limite máximo: 99.99, 100, 100.01
-#
-# CAMPO: absences (Faltas - >= 0)
-# --------------------------------
-# Classes de Equivalência:
-# - CE1: Valores < 0 (Inválida)
-# - CE2: Valor = 0 (Válida)
-# - CE3: Valores > 0 (Válida)
-#
-# Valores Limite:
-# - Limite mínimo: -1, 0, 1
+
+
+class TestEnrollmentGradeValidation:
+    """
+    Testes para validação do campo grade (notas).
+    Aplica Classes de Equivalência (CE) e Análise de Valor Limite (VL).
+    """
+
+    # ========================================================================
+    # TESTES DE VALOR LIMITE - LIMITE MÍNIMO (0)
+    # ========================================================================
+
+    def test_grade_invalid_below_minimum(self):
+        """
+        Critério: Análise de Valor Limite (VL)
+        Partição: CE1 (Inválida - negativo)
+        Valor: -0.01 (logo abaixo do mínimo)
+        Resultado Esperado: ValidationError
+        """
+        enrollment = EnrollmentFactory.build(grade1=-0.01)
+        
+        with pytest.raises(ValidationError) as exc_info:
+            enrollment.full_clean()
+        
+        # Verifica que o erro é no campo grade1
+        assert 'grade1' in exc_info.value.message_dict
+
+    def test_grade_valid_at_minimum_boundary(self):
+        """
+        Critério: Análise de Valor Limite (VL)
+        Partição: CE2 (Válida)
+        Valor: 0 (exatamente no limite mínimo)
+        Resultado Esperado: Nota aceita
+        """
+        enrollment = EnrollmentFactory.build(grade1=0)
+        
+        # Não deve lançar exceção
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.grade1 == 0
+        assert enrollment.pk is not None
+
+    def test_grade_valid_above_minimum(self):
+        """
+        Critério: Análise de Valor Limite (VL)
+        Partição: CE2 (Válida)
+        Valor: 0.01 (logo acima do mínimo)
+        Resultado Esperado: Nota aceita
+        """
+        enrollment = EnrollmentFactory.build(grade1=0.01)
+        
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.grade1 == 0.01
+        assert enrollment.pk is not None
+
+    # ========================================================================
+    # TESTES DE VALOR LIMITE - LIMITE MÁXIMO (100)
+    # ========================================================================
+
+    def test_grade_valid_below_maximum(self):
+        """
+        Critério: Análise de Valor Limite (VL)
+        Partição: CE2 (Válida)
+        Valor: 99.99 (logo abaixo do máximo)
+        Resultado Esperado: Nota aceita
+        """
+        enrollment = EnrollmentFactory.build(grade1=99.99)
+        
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.grade1 == 99.99
+        assert enrollment.pk is not None
+
+    def test_grade_valid_at_maximum_boundary(self):
+        """
+        Critério: Análise de Valor Limite (VL)
+        Partição: CE2 (Válida)
+        Valor: 100 (exatamente no limite máximo)
+        Resultado Esperado: Nota aceita
+        """
+        enrollment = EnrollmentFactory.build(grade1=100)
+        
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.grade1 == 100
+        assert enrollment.pk is not None
+
+    def test_grade_invalid_above_maximum(self):
+        """
+        Critério: Análise de Valor Limite (VL)
+        Partição: CE3 (Inválida - acima do máximo)
+        Valor: 100.01 (logo acima do máximo)
+        Resultado Esperado: ValidationError
+        """
+        enrollment = EnrollmentFactory.build(grade1=100.01)
+        
+        with pytest.raises(ValidationError) as exc_info:
+            enrollment.full_clean()
+        
+        assert 'grade1' in exc_info.value.message_dict
+
+    # ========================================================================
+    # TESTES DE CLASSES DE EQUIVALÊNCIA
+    # ========================================================================
+
+    def test_grade_invalid_negative_value(self):
+        """
+        Critério: Classes de Equivalência (CE)
+        Partição: CE1 (Inválida)
+        Valor: -50 (valor negativo representativo)
+        Resultado Esperado: ValidationError
+        """
+        enrollment = EnrollmentFactory.build(grade1=-50)
+        
+        with pytest.raises(ValidationError) as exc_info:
+            enrollment.full_clean()
+        
+        assert 'grade1' in exc_info.value.message_dict
+
+    def test_grade_valid_middle_range(self):
+        """
+        Critério: Classes de Equivalência (CE)
+        Partição: CE2 (Válida)
+        Valor: 50 (valor no meio do intervalo válido)
+        Resultado Esperado: Nota aceita
+        """
+        enrollment = EnrollmentFactory.build(grade1=50)
+        
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.grade1 == 50
+        assert enrollment.pk is not None
+
+    def test_grade_invalid_above_range(self):
+        """
+        Critério: Classes de Equivalência (CE)
+        Partição: CE3 (Inválida)
+        Valor: 150 (valor muito acima do máximo)
+        Resultado Esperado: ValidationError
+        """
+        enrollment = EnrollmentFactory.build(grade1=150)
+        
+        with pytest.raises(ValidationError) as exc_info:
+            enrollment.full_clean()
+        
+        assert 'grade1' in exc_info.value.message_dict
 
 
 # ============================================================================
@@ -58,13 +172,12 @@ pytestmark = pytest.mark.django_db
 class TestEnrollmentAbsencesValidation:
     """
     Testes para validação do campo absences (faltas).
-
-    IMPLEMENTE OS TESTES SEGUINDO O PADRÃO ACIMA:
-    - Identifique as partições (CE)
-    - Identifique os valores limite (VL)
-    - Teste cenários válidos e inválidos
-    - Documente cada teste
+    Aplica Classes de Equivalência (CE) e Análise de Valor Limite (VL).
     """
+
+    # ========================================================================
+    # TESTES DE VALOR LIMITE - LIMITE MÍNIMO (0)
+    # ========================================================================
 
     def test_absences_valid_zero(self):
         """
@@ -73,7 +186,13 @@ class TestEnrollmentAbsencesValidation:
         Valor: 0 (limite mínimo)
         Resultado Esperado: Faltas aceitas
         """
-        # IMPLEMENTE
+        enrollment = EnrollmentFactory.build(absences=0)
+        
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.absences == 0
+        assert enrollment.pk is not None
 
     def test_absences_valid_one(self):
         """
@@ -82,16 +201,32 @@ class TestEnrollmentAbsencesValidation:
         Valor: 1 (logo acima do mínimo)
         Resultado Esperado: Faltas aceitas
         """
-        # IMPLEMENTE
+        enrollment = EnrollmentFactory.build(absences=1)
+        
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.absences == 1
+        assert enrollment.pk is not None
+
+    # ========================================================================
+    # TESTES DE CLASSES DE EQUIVALÊNCIA
+    # ========================================================================
 
     def test_absences_valid_positive_value(self):
         """
         Critério: Classes de Equivalência (CE)
         Partição: CE3 (Válida)
-        Valor: 10 (valor positivo)
+        Valor: 10 (valor positivo representativo)
         Resultado Esperado: Faltas aceitas
         """
-        # IMPLEMENTE
+        enrollment = EnrollmentFactory.build(absences=10)
+        
+        enrollment.full_clean()
+        enrollment.save()
+        
+        assert enrollment.absences == 10
+        assert enrollment.pk is not None
 
     def test_absences_invalid_negative(self):
         """
@@ -100,75 +235,25 @@ class TestEnrollmentAbsencesValidation:
         Valor: -1 (logo abaixo do mínimo)
         Resultado Esperado: ValidationError
         """
-        # IMPLEMENTE: Use pytest.raises(ValidationError)
+        enrollment = EnrollmentFactory.build(absences=-1)
+        
+        with pytest.raises(ValidationError) as exc_info:
+            enrollment.full_clean()
+        
+        # Verifica que o erro é no campo absences
+        assert 'absences' in exc_info.value.message_dict
 
     def test_absences_invalid_negative_value(self):
         """
         Critério: Classes de Equivalência (CE)
         Partição: CE1 (Inválida)
-        Valor: -10 (valor negativo)
+        Valor: -10 (valor negativo representativo)
         Resultado Esperado: ValidationError
         """
-        # IMPLEMENTE
+        enrollment = EnrollmentFactory.build(absences=-10)
+        
+        with pytest.raises(ValidationError) as exc_info:
+            enrollment.full_clean()
+        
+        assert 'absences' in exc_info.value.message_dict
 
-
-# ============================================================================
-# ORIENTAÇÕES FINAIS
-# ============================================================================
-
-# EXPLICAÇÃO: O que é full_clean()?
-# ==================================
-#
-# full_clean() é um método do Django que executa TODAS as validações do modelo:
-#
-# 1. **Validação de Campos Individuais:**
-#    - Verifica tipos de dados (int, decimal, string, etc.)
-#    - Verifica tamanho máximo (max_length)
-#    - Executa validators customizados (MinValueValidator, MaxValueValidator)
-#    - Verifica campos obrigatórios (blank=False, null=False)
-#
-# 2. **Validação de Constraints:**
-#    - unique_together (combinação única de campos)
-#    - check constraints (regras SQL)
-#    - Validações no método clean() do modelo
-#
-# 3. **Como Usar em Testes:**
-#    enrollment = EnrollmentFactory.build(grade1=150)  # Criar sem salvar
-#    enrollment.full_clean()  # Lança ValidationError se inválido
-#    enrollment.save()  # Só salva se passou na validação
-#
-# 4. **Testando Exceções:**
-#    with pytest.raises(ValidationError):
-#        enrollment.full_clean()  # Espera que lance erro
-#
-# Por que usar full_clean() em testes?
-# - save() NÃO executa validações automaticamente
-# - full_clean() garante que todas as regras sejam verificadas
-# - Testa validações como elas funcionarão na aplicação real
-#
-# CHECKLIST:
-# □ Implementei 8-9 testes para grade (notas)
-# □ Implementei 5 testes para absences (faltas)
-# □ Testei valores limite (VL): -0.01, 0, 0.01, 99.99, 100, 100.01
-# □ Testei valores de cada partição (CE)
-# □ Testei cenários válidos E inválidos
-# □ Usei full_clean() antes de save()
-# □ Usei pytest.raises(ValidationError) para testes inválidos
-# □ Documentei cada teste
-# □ Todos passam: pytest tests_templates/test_01_enrollment_validation.py -v
-#
-# COMANDOS ÚTEIS:
-# # Rodar todos os testes deste arquivo
-# pytest tests_templates/test_01_enrollment_validation.py -v
-#
-# # Rodar apenas testes de grade
-# pytest tests_templates/test_01_enrollment_validation.py::TestEnrollmentGradeValidation -v  # noqa: E501
-#
-# # Rodar teste específico
-# pytest tests_templates/test_01_enrollment_validation.py::TestEnrollmentGradeValidation::test_grade_valid_at_minimum_boundary -v  # noqa: E501
-#
-# # Ver output detalhado (prints)
-# pytest tests_templates/test_01_enrollment_validation.py -v -s
-#
-# # Comparar com exemplo completo
-# pytest tests_templates/test_00_exemplo_completo.py::TestEnrollmentGradeValidation -v

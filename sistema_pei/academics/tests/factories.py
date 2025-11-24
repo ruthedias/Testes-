@@ -7,9 +7,8 @@ from sistema_pei.academics.models import Enrollment
 from sistema_pei.academics.models import Matrix
 from sistema_pei.academics.models import Offer
 from sistema_pei.academics.models import Subject
-from sistema_pei.people.tests.factories import StudentFactory
-from sistema_pei.people.tests.factories import TeacherFactory
-from sistema_pei.users.tests.factories import UserFactory
+from sistema_pei.academics.tests.factories import *
+
 
 
 class CourseFactory(factory.django.DjangoModelFactory):

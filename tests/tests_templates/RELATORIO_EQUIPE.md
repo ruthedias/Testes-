@@ -1,123 +1,87 @@
-# Relatório de Planejamento de Testes Funcionais
+Planejamento de Testes – Sistema Acadêmico
 
----
+Data: 2025-11-23
+Arquivos analisados: test_01_enrollment_validation.py, test_02_offer_management.py
+Abordagem de teste: Classes de Equivalência (CE) e Análise de Valores Limite (VL)
 
-## 🎯 Objetivo da Atividade
+1. Objetivo
 
-Aplicar técnicas de **Particionamento em Classes de Equivalência** e **Análise de Valor Limite** para desenvolver testes funcionais automatizados usando pytest no Sistema PEI.
+Este documento descreve o planejamento de testes para validar regras de negócio dos módulos de Matrícula (Enrollment) e Gestão de Ofertas (Offer). O objetivo é verificar que os dados de notas e faltas estão corretos e que as operações de matrícula e remoção de alunos funcionam conforme esperado.
 
----
+2. Módulo de Matrícula
 
-## 📊 Funcionalidades Testadas
+O teste test_01_enrollment_validation.py foca na validação de entradas numéricas, utilizando Classes de Equivalência e Valores Limite para cobrir diferentes cenários de dados.
 
-### Funcionalidade 1: [Nome da Funcionalidade]
+2.1 Validação da Nota (grade1)
 
-**Descrição**: _Descreva brevemente o que a funcionalidade faz_
+Regra: Notas devem ser números entre 0 e 100.
 
-**Módulo**: `[nome do módulo]`
+Cenário	Tipo	Valor	Resultado Esperado
+Nota menor que 0	Inválida	-0.01	Erro de validação
+Nota mínima	Válida	0	Aceito
+Nota acima do mínimo	Válida	0.01	Aceito
+Nota intermediária	Válida	50	Aceito
+Nota próxima do máximo	Válida	99.99	Aceito
+Nota máxima	Válida	100	Aceito
+Nota acima de 100	Inválida	100.01	Erro de validação
+Nota muito negativa	Inválida	-50	Erro de validação
+Nota muito alta	Inválida	150	Erro de validação
+2.2 Validação de Faltas (absences)
 
-**Método/Função Testada**: `[nome do método]`
+Regra: Faltas devem ser números inteiros não negativos.
 
-#### Classes de Equivalência Identificadas
+Cenário	Tipo	Valor	Resultado Esperado
+Zero faltas	Válida	0	Aceito
+Poucas faltas	Válida	1	Aceito
+Número representativo	Válida	10	Aceito
+Faltas negativas	Inválida	-1	Erro de validação
+Valor negativo maior	Inválida	-10	Erro de validação
+3. Módulo de Gestão de Ofertas
 
-| ID  | Descrição da Partição | Válida/Inválida | Valores de Exemplo |
-|-----|----------------------|-----------------|-------------------|
-| CE1 | [Descrição]          | [Válida/Inválida] | [Exemplos]      |
-| CE2 | [Descrição]          | [Válida/Inválida] | [Exemplos]      |
-| ... | ...                  | ...             | ...               |
+O teste test_02_offer_management.py avalia a adição e remoção de alunos em ofertas, garantindo que apenas operações válidas sejam permitidas.
 
-#### Valores Limite Identificados
+3.1 Adicionar Aluno à Oferta
 
-| Campo/Limite | Valores Testados | Justificativa |
-|--------------|------------------|---------------|
-| [Campo]      | [valores]        | [Por que esses valores?] |
-| ...          | ...              | ...           |
+Regras:
 
-#### Casos de Teste Implementados
+Oferta deve estar ABERTA.
 
-| ID   | Nome do Teste | Critério | Entrada | Saída Esperada | Status |
-|------|---------------|----------|---------|----------------|--------|
-| TC01 | test_xxx      | CE/VL    | [dados] | [resultado]    | ✅/❌   |
-| TC02 | test_yyy      | CE/VL    | [dados] | [resultado]    | ✅/❌   |
-| ...  | ...           | ...      | ...     | ...            | ...    |
+Aluno não pode estar matriculado previamente.
 
----
+O registro de matrícula deve registrar o usuário responsável.
 
-### Funcionalidade 2: [Nome da Funcionalidade]
+Cenário	Condição	Resultado Esperado
+Aluno novo em oferta aberta	Oferta aberta, aluno não matriculado	Matrícula criada com auditoria correta
+Oferta fechada	Oferta fechada	Lança erro de validação
+Aluno já matriculado	Oferta aberta, aluno matriculado	Lança erro de validação
+3.2 Remover Aluno da Oferta
 
-_Repita a estrutura acima para cada funcionalidade testada_
+Regras:
 
----
+Aluno deve estar matriculado.
 
-## 💻 Implementação
+A exclusão deve remover também todos os PEIs associados (deleção em cascata).
 
-### Tecnologias Utilizadas
+Cenário	Condição	Resultado Esperado
+Remoção válida	Aluno matriculado	Matrícula removida
+Aluno não matriculado	Aluno não existe	Lança erro de validação
+Remoção com PEIs	Aluno com PEIs	Matrícula e todos os PEIs removidos
+3.3 Casos Extras
 
-- **Framework de Teste**: pytest
-- **Extensão Django**: pytest-django
-- **Factories**: Factory Boy
-- **Banco de Dados**: SQLite (teste)
+Alunos disponíveis: Verificar se a lista exclui alunos já matriculados.
 
-### Estrutura dos Testes
+Contagem de alunos: Conferir se o contador reflete corretamente adições e remoções.
 
-```
-tests_templates/
-├── test_00_exemplo_completo.py (exemplo de referência)
-├── test_01_enrollment_validation.py (validação de matrículas)
-├── test_02_offer_management.py (gestão de ofertas)
-└── test_03_pei_status.py (status do PEI)
-```
+Remoção múltiplos PEIs: Garantir que todos os PEIs vinculados sejam deletados, não apenas um.
 
----
+4. Módulo de PEI (Inferido)
 
-## 📈 Resultados da Execução
+Embora não haja testes explícitos, a remoção de matrícula sugere que o sistema gerencia o status de PEIs:
 
-### Resumo Geral
+CE Pendente: PEI recém-criado.
 
-**Total de Testes**: X
+CE Aprovado: PEI ativo.
 
-**Passaram**: Y ✅
+CE Concluído/Rejeitado: PEI finalizado.
 
-**Falharam**: Z ❌
-
-**Cobertura de Código**: XX%
-
-### Cobertura de Testes
-
-**Cenários válidos testados**: X
-
-**Cenários inválidos testados**: Y
-
-**Cenários não testados** _(se houver)_:
-
-- [Cenário 1 - Justificativa]
-- [Cenário 2 - Justificativa]
-
-### Bugs/Problemas Encontrados
-
-_Liste quaisquer bugs ou comportamentos inesperados que vocês encontraram durante os testes:_
-
-1. **[Descrição do problema]**
-   - Teste que encontrou: `test_xxx`
-   - Comportamento esperado: ...
-   - Comportamento observado: ...
-
----
-
-## ✅ Checklist de Entrega
-
-- [ ] Todos os arquivos de teste implementados
-- [ ] Relatório completo preenchido
-- [ ] Screenshots dos testes executando
-- [ ] Documentação de cada teste (docstrings)
-- [ ] Tabelas de CE e VL preenchidas
-- [ ] Análise crítica realizada
-- [ ] Código comentado quando necessário
-
----
-
-**Assinaturas:**
-
-_Integrante 1:_ ___________________________
-
-_Integrante 2:_ ___________________________
+Objetivo de teste: garantir que a alteração de status siga regras de fluxo (ex: PENDING → APPROVED permitido, APPROVED → PENDING proibido) e que apenas usuários autorizados possam executar mudanças.
